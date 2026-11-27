@@ -171,6 +171,7 @@ async function testServer() {
   const httpsPort = 34568;
   process.env.PORT = String(port);
   process.env.HTTPS_PORT = String(httpsPort);
+  process.env.MATCH_WAIT_MS = '120';
   require('../server/server');
   await sleep(400);
 
@@ -264,9 +265,31 @@ async function testServer() {
   const cr2 = await emit(c2, 'createRoom', { name: '新房主', avatar: '🐱' });
   assert(cr2.ok && cr2.code !== cr.code);
 
+  // 快速匹配测试：1) 取消匹配；2) 两个真人同时快速匹配 -> 合入同一局并自动补 AI 直接开局
+  const m1 = await connect('匹配甲', '😀');
+  const m2 = await connect('匹配乙', '🐱');
+  assert((await emit(m1, 'quickMatch', { name: '匹配甲', avatar: '😀', targetSize: 4 })).ok);
+  assert((await emit(m1, 'cancelMatch', {})).ok);
+  await sleep(60);
+  assert.strictEqual(m1.state, null);
+
+  assert((await emit(m1, 'quickMatch', { name: '匹配甲', avatar: '😀', targetSize: 4 })).ok);
+  assert((await emit(m2, 'quickMatch', { name: '匹配乙', avatar: '🐱', targetSize: 4 })).ok);
+  for (let i = 0; i < 40; i++) {
+    if (m1.state && m1.state.game && m2.state && m2.state.game) break;
+    await sleep(60);
+  }
+  assert(m1.state && m1.state.game && m2.state && m2.state.game, '快速匹配未按期开局');
+  assert.strictEqual(m1.state.room.code, m2.state.room.code, '两名同时匹配的真人应分到同一桌');
+  assert.strictEqual(m1.state.game.players.length, 4);
+  assert.strictEqual(m1.state.game.phase, 'roulette');
+  assert(m1.state.game.players.every((p) => p.isBot === false), '快速匹配对局默认隐藏 AI 身份');
+
+  m1.socket.close();
+  m2.socket.close();
   c1.socket.close();
   c2.socket.close();
-  console.log('服务端 & 拟人 AI & 语音信令 E2E 测试通过 ✅');
+  console.log('服务端 & 拟人 AI & 快速匹配 & 语音信令 E2E 测试通过 ✅');
 }
 
 (async () => {

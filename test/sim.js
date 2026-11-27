@@ -18,6 +18,7 @@ function runGame(tiers, settings) {
     });
 
     const ai = new AIController({ fast: true });
+    const spokeStats = players.map(() => ({ follow: 0, spokeTarget: 0 }));
     const check = () => {
       const inHands = g.players.reduce((s, p) => s + p.hand.length, 0);
       const sum = inHands + g.pileCount() + g.discarded;
@@ -43,6 +44,10 @@ function runGame(tiers, settings) {
       onInternal: (e) => ai.onInternal(e),
       onEvent: (e) => {
         if (e.type in events) events[e.type]++;
+        if (e.type === 'play' && !e.isLead && e.spokenRank != null) {
+          spokeStats[e.pi].follow++;
+          if (e.spokenRank === e.claim) spokeStats[e.pi].spokeTarget++;
+        }
         if (e.type === 'reveal' && e.truthful) events.truthful++;
         if (e.type === 'win') {
           clearTimeout(timer);
@@ -52,7 +57,7 @@ function runGame(tiers, settings) {
             winnerTier: g.players[e.pi].tier,
             events,
             rounds: g.round,
-            players: g.players.map((p) => ({ tier: p.tier, stats: p.stats })),
+            players: g.players.map((p, idx) => ({ tier: p.tier, stats: p.stats, spoke: spokeStats[idx] })),
           });
         }
       },
@@ -84,11 +89,11 @@ function runGame(tiers, settings) {
     );
   }
 
-  // 2. 三档同台竞技对比（验证 萌新 / 熟手 / 影帝 唬牌率与胜率分化）
+  // 2. 三档同台竞技对比（验证 萌新 / 熟手 / 影帝 唬牌率、报目标点数占比梯度）
   const tierStats = {
-    rookie:  { wins: 0, plays: 0, lies: 0, catches: 0, wrong: 0 },
-    regular: { wins: 0, plays: 0, lies: 0, catches: 0, wrong: 0 },
-    shark:   { wins: 0, plays: 0, lies: 0, catches: 0, wrong: 0 },
+    rookie:  { wins: 0, plays: 0, lies: 0, catches: 0, wrong: 0, follow: 0, spokeTarget: 0 },
+    regular: { wins: 0, plays: 0, lies: 0, catches: 0, wrong: 0, follow: 0, spokeTarget: 0 },
+    shark:   { wins: 0, plays: 0, lies: 0, catches: 0, wrong: 0, follow: 0, spokeTarget: 0 },
   };
   const N = 60;
   const duelResults = await Promise.all(
@@ -102,14 +107,24 @@ function runGame(tiers, settings) {
       t.lies += p.stats.lies;
       t.catches += p.stats.catches;
       t.wrong += p.stats.wrong;
+      t.follow += p.spoke.follow;
+      t.spokeTarget += p.spoke.spokeTarget;
     }
   }
   console.log(`\n三档同台 ${N} 局对比：`);
+  const pct = {};
   for (const k of ['rookie', 'regular', 'shark']) {
     const t = tierStats[k];
     const liePct = ((t.lies / Math.max(1, t.plays)) * 100).toFixed(1);
     const winPct = ((t.wins / N) * 100).toFixed(1);
-    console.log(`  ${k.padEnd(7)} | 胜率 ${winPct}% (${t.wins}/${N}) | 唬牌率 ${liePct}% | 抓包 ${t.catches} | 翻错 ${t.wrong}`);
+    const targetPct = (t.spokeTarget / Math.max(1, t.follow)) * 100;
+    pct[k] = targetPct;
+    console.log(
+      `  ${k.padEnd(7)} | 胜率 ${winPct}% (${t.wins}/${N}) | 唬牌率 ${liePct}% | 报目标点数 ${targetPct.toFixed(1)}% (${t.spokeTarget}/${t.follow}) | 抓包 ${t.catches}`
+    );
+  }
+  if (!(pct.rookie > pct.regular && pct.regular > pct.shark && pct.shark > 45)) {
+    throw new Error(`报目标点数梯度不符合预期: ${JSON.stringify(pct)}`);
   }
   console.log('引擎与三档 AI 模拟通过 ✅');
 })().catch((e) => { console.error('失败:', e); process.exit(1); });
