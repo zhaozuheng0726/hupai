@@ -37,7 +37,8 @@ app.get('/api/tts', async (req, res) => {
 });
 
 const httpServer = http.createServer(app);
-const io = new Server({ cors: { origin: '*' }, pingInterval: 10000, pingTimeout: 15000 });
+// 放宽移动端心跳超时（手机切后台/锁屏/切微信回来不断线）
+const io = new Server({ cors: { origin: '*' }, pingInterval: 20000, pingTimeout: 60000 });
 io.attach(httpServer);
 
 let httpsServer = null;
@@ -92,6 +93,14 @@ io.on('connection', (socket) => {
 
   // ---- 房间与快速匹配
   socket.on('hello', (d, cb) => ack(cb, roomManager.hello(socket, d)));
+  socket.on('sync', (_, cb) => {
+    const { room, m } = roomManager.memberBySocket(socket);
+    if (room && m) {
+      roomManager.sendState(room);
+      return ack(cb, { ok: true, inRoom: true });
+    }
+    return ack(cb, { ok: true, inRoom: false });
+  });
   socket.on('quickMatch', (d, cb) => ack(cb, matchmaker.enqueue(socket, d)));
   socket.on('cancelMatch', (_, cb) => ack(cb, matchmaker.cancel(socket)));
   socket.on('createRoom', (d, cb) => { matchmaker.cancel(socket); ack(cb, roomManager.createRoom(socket, d)); });

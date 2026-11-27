@@ -110,7 +110,8 @@ class RoomManager {
     for (const room of this.rooms.values()) {
       if (!room.game || room.game.phase === 'ended') {
         const before = room.members.length;
-        room.members = room.members.filter((m) => m.isBot || m.connected || Date.now() - (m.leftAt || 0) < 60000);
+        // 大厅宽限 3 分钟，避免手机切微信发邀请回来被清出房间
+        room.members = room.members.filter((m) => m.isBot || m.connected || Date.now() - (m.leftAt || 0) < 180000);
         if (room.members.length !== before) {
           this.ensureHost(room);
           this.scheduleState(room);

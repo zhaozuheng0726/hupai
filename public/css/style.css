@@ -27,7 +27,7 @@
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; height: 100%; overflow: hidden; }
+html, body { margin: 0; height: 100%; height: 100dvh; overflow: hidden; }
 body {
   font-family: var(--font);
   color: var(--text);
@@ -53,6 +53,7 @@ input { font-family: inherit; user-select: text; }
 .btn {
   border: 0; cursor: pointer; border-radius: 12px; padding: 10px 18px;
   font-size: 15px; font-weight: 700; color: #fff; letter-spacing: 1px;
+  touch-action: manipulation;
   transition: transform .12s, filter .15s, box-shadow .15s, opacity .15s;
   box-shadow: 0 4px 0 rgba(0,0,0,.35);
 }
@@ -473,13 +474,13 @@ input { font-family: inherit; user-select: text; }
 
 /* ---- 底部：手牌与悬浮操作栏（绝不挤占桌布） ---- */
 .bottom {
-  position: absolute; left: 0; right: 0; bottom: 0; z-index: 20;
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 35;
   padding: 0 10px calc(4px + var(--safe-b));
   background: linear-gradient(0deg, rgba(8,12,26,.94) 45%, rgba(8,12,26,.55) 80%, transparent);
   pointer-events: none;
 }
 .bottom > * { pointer-events: auto; }
-.foot-row { display: flex; align-items: center; gap: 10px; min-height: 44px; padding-top: 2px; }
+.foot-row { display: flex; align-items: center; gap: 10px; min-height: 44px; padding-top: 2px; position: relative; z-index: 2; }
 .me-seat { position: relative; display: flex; align-items: center; gap: 8px; flex: none; }
 .me-seat .avatar-wrap { width: 42px; height: 42px; }
 .me-seat .avatar { font-size: 23px; }
@@ -498,25 +499,26 @@ input { font-family: inherit; user-select: text; }
 
 .action-bar {
   position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%);
-  z-index: 30; max-width: min(94%, 660px); width: max-content;
+  z-index: 60; max-width: min(94%, 660px); width: max-content;
   display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;
   padding: 10px 16px; border-radius: 16px;
-  background: rgba(12, 18, 38, 0.86);
+  background: rgba(12, 18, 38, 0.90);
   border: 1px solid rgba(242, 195, 91, 0.36);
   box-shadow: 0 12px 32px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .08);
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(8px);
   transition: opacity .18s;
 }
 .action-bar.passive {
   padding: 6px 16px; border-radius: 999px;
-  background: rgba(12, 18, 38, 0.68);
+  background: rgba(12, 18, 38, 0.72);
   border-color: rgba(255, 255, 255, 0.14);
   box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
   pointer-events: none;
 }
 .action-bar:empty { display: none; }
 @media (max-width: 760px), (max-height: 560px) {
-  .action-bar { padding: 7px 10px; border-radius: 12px; max-width: 96%; }
+  /* 移动端关闭 blur 避免部分手机 WebView 合成层黑屏/闪烁 */
+  .action-bar { padding: 7px 10px; border-radius: 12px; max-width: 96%; backdrop-filter: none; background: rgba(12, 18, 38, 0.95); }
 }
 .act-msg { font-size: 14px; color: var(--text); text-align: center; }
 .act-msg b { color: var(--gold); }
@@ -525,24 +527,28 @@ input { font-family: inherit; user-select: text; }
 .rank-picker button {
   position: relative; width: 38px; height: 40px; border-radius: 9px; border: 0; cursor: pointer;
   background: linear-gradient(180deg, #fffaf0, #e8dcc0); color: #1b2235; font-weight: 900; font-size: 16px;
-  font-family: Georgia, serif; box-shadow: 0 3px 0 #a8996f; transition: transform .1s;
+  font-family: Georgia, serif; box-shadow: 0 3px 0 #a8996f; transition: transform .1s; touch-action: manipulation;
 }
 .rank-picker button:hover { transform: translateY(-2px); }
 .rank-picker button.on { background: linear-gradient(180deg, #ffe08a, #f2a93b); box-shadow: 0 3px 0 #a0601a, 0 0 0 2px #fff; transform: translateY(-3px); }
 .rank-picker button .have { position: absolute; top: -6px; right: -5px; min-width: 16px; height: 16px; border-radius: 8px; background: var(--blue); color: #fff; font-size: 10px; display: grid; place-items: center; font-family: var(--font); padding: 0 3px; }
 @media (max-width: 760px), (max-height: 560px) { .rank-picker button { width: 30px; height: 32px; font-size: 13px; } }
 .act-btns { display: flex; gap: 8px; align-items: center; }
+/* 改用不位移的光晕脉冲，防止移动端点击动画中的按钮被取消 */
 .btn-challenge {
-  font-size: 20px; padding: 10px 28px; border-radius: 14px; position: relative; overflow: hidden;
-  animation: wobble 1.4s infinite;
+  font-size: 20px; padding: 10px 28px; border-radius: 14px; position: relative;
+  animation: challengeGlow 1.3s ease-in-out infinite;
 }
-@keyframes wobble { 0%, 100% { transform: rotate(0); } 10% { transform: rotate(-3deg) scale(1.04); } 20% { transform: rotate(3deg) scale(1.04); } 30% { transform: rotate(0); } }
+@keyframes challengeGlow {
+  0%, 100% { box-shadow: 0 4px 0 rgba(0,0,0,.35), 0 0 0 0 rgba(239,75,85,.55); }
+  50% { box-shadow: 0 4px 0 rgba(0,0,0,.35), 0 0 0 10px rgba(239,75,85,0); }
+}
 .timebar { width: min(360px, 80vw); height: 6px; border-radius: 3px; background: rgba(255,255,255,.12); overflow: hidden; }
 .timebar i { display: block; height: 100%; background: linear-gradient(90deg, var(--red), var(--gold)); transform-origin: left; }
 .act-col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 
-/* ---- 手牌 ---- */
-.hand { position: relative; height: calc(var(--ch) + 26px); margin: 0 auto; transition: height .25s; touch-action: none; }
+/* ---- 手牌（独立层叠上下文，绝不盖住上方悬浮操作栏） ---- */
+.hand { position: relative; z-index: 1; isolation: isolate; height: calc(var(--ch) + 26px); margin: 0 auto; transition: height .25s; touch-action: none; }
 .hand .card { position: absolute; cursor: pointer; transition: left .28s ease, top .28s ease, transform .15s ease, box-shadow .15s; }
 .hand .card:hover { transform: translateY(-6px); }
 .hand .card.sel { transform: translateY(-20px); box-shadow: 0 0 0 3px var(--gold), 0 10px 20px rgba(0,0,0,.5); }
@@ -717,6 +723,14 @@ input { font-family: inherit; user-select: text; }
 .c-bad { color: #ff6e78; font-weight: 800; }
 kbd { background: rgba(255,255,255,.12); border-radius: 5px; padding: 1px 6px; font-size: 12px; border: 1px solid rgba(255,255,255,.2); }
 .https-link { color: var(--gold); font-size: 18px; word-break: break-all; }
+
+/* 断线重连提示条 */
+.conn-banner {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 250; text-align: center;
+  padding: 6px 12px; font-size: 13px; font-weight: 700;
+  background: linear-gradient(90deg, #b91c1c, #dc2626); color: #fff;
+  box-shadow: 0 4px 14px rgba(0,0,0,.45);
+}
 
 /* toast */
 #toasts { position: fixed; top: 58px; left: 50%; transform: translateX(-50%); z-index: 200; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }

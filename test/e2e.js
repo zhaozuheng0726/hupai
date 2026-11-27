@@ -30,7 +30,11 @@ async function testRules() {
     assert.strictEqual(g.play(0, [1, 2], 3).ok, true);
     assert.strictEqual(g.phase, 'challenge');
     assert.strictEqual(g.currentRank, 3);
-    assert.strictEqual(g.doChallenge(1).ok, true);
+    // 两人同时点翻牌：第一个生效，第二个平滑返回 ok 而不报异常
+    const [r1, r2] = [g.doChallenge(1), g.doChallenge(2)];
+    assert.strictEqual(r1.ok, true);
+    assert.strictEqual(r2.ok, true);
+    assert.strictEqual(r2.alreadyChallenged, true);
     assert.strictEqual(g.phase, 'reveal');
     assert.strictEqual(g.reveal.truthful, true);
     assert.strictEqual(g.reveal.taker, 1);

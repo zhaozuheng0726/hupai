@@ -338,6 +338,7 @@ class Game {
 
   /** 翻牌 */
   doChallenge(pi, opts = {}) {
+    if (this.phase === 'reveal') return { ok: true, alreadyChallenged: true };
     if (this.phase !== 'challenge') return { error: '现在不能翻牌' };
     const lp = this.lastPlay;
     if (pi === lp.pi) return { error: '不能翻自己的牌' };

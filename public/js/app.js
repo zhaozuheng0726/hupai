@@ -18,10 +18,15 @@
     shark:   { label: '影帝', icon: '🎭', next: 'rookie',  title: '比较会唬人（点击切换档次）' },
   };
 
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } },
+  };
+
   const S = {
-    token: localStorage.getItem('hupai_token'),
-    name: localStorage.getItem('hupai_name') || '',
-    avatar: localStorage.getItem('hupai_avatar') || AVATARS[Math.floor(Math.random() * AVATARS.length)],
+    token: store.get('hupai_token'),
+    name: store.get('hupai_name') || '',
+    avatar: store.get('hupai_avatar') || AVATARS[Math.floor(Math.random() * AVATARS.length)],
     room: null,
     you: null,
     game: null,
@@ -43,11 +48,19 @@
     resultKey: null,
     pileHold: null,
     lastTick: -1,
-    screen: '',
+    screen: 'home',
     askedVoiceRoom: null,
+    busyAct: false,
   };
 
-  const socket = io({ transports: ['websocket', 'polling'] });
+  // 使用默认 polling -> websocket 自动升级，在手机 4G/弱网/隧道穿透下重连更稳定
+  const socket = io({
+    reconnection: true,
+    reconnectionAttempts: Infinity,
+    reconnectionDelay: 600,
+    reconnectionDelayMax: 3000,
+    timeout: 12000,
+  });
   const voice = new Voice();
   voice.bind(socket);
 
@@ -75,11 +88,29 @@
     setTimeout(() => el.remove(), 3000);
   }
   const now = () => Date.now() + S.offset;
-  function emit(ev, data) {
-    return new Promise((resolve) => socket.emit(ev, data, (r) => {
-      if (r && r.error) toast(r.error, 'err');
-      resolve(r || {});
-    }));
+  function emit(ev, data = {}) {
+    if (!socket.connected) {
+      toast('⚠️ 正在重连服务器，请稍候再试…', 'err');
+      socket.connect();
+      return Promise.resolve({ error: '连接已断开' });
+    }
+    return new Promise((resolve) => {
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        toast('⚠️ 网络响应超时，正在同步状态…', 'err');
+        socket.emit('sync', {});
+        resolve({ error: '请求超时' });
+      }, 4500);
+      socket.emit(ev, data ?? {}, (r) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (r && r.error) toast(r.error, 'err');
+        resolve(r || {});
+      });
+    });
   }
   function memberOf(pid) { return S.room ? S.room.members.find((m) => m.pid === pid) : null; }
   function isHost() { return S.room && S.room.hostPid === S.you; }
@@ -119,18 +150,51 @@
   $('#cf-ok').onclick = () => closeConfirm(true);
   $('#cf-cancel').onclick = () => closeConfirm(false);
 
-  // =========================================================== Socket 连接
-  socket.on('connect', () => {
+  // =========================================================== Socket 连接与移动端后台恢复
+  let connBannerTimer = null;
+  function showConnBanner(on) {
+    clearTimeout(connBannerTimer);
+    if (!on) { $('#conn-banner').classList.add('hidden'); return; }
+    connBannerTimer = setTimeout(() => {
+      if (!socket.connected) $('#conn-banner').classList.remove('hidden');
+    }, 1500);
+  }
+  function doHello() {
     socket.emit('hello', { token: S.token, name: S.name, avatar: S.avatar }, (r) => {
-      if (r && r.token) { S.token = r.token; localStorage.setItem('hupai_token', r.token); }
+      if (!r) { render(); return; }
+      if (r.token) { S.token = r.token; store.set('hupai_token', r.token); }
       if (!r.room) { S.room = null; S.game = null; render(); }
     });
+  }
+  socket.on('connect', () => {
+    showConnBanner(false);
+    doHello();
   });
   socket.on('disconnect', () => {
+    showConnBanner(true);
     toast('⚠️ 与服务器断开，正在重连…', 'err');
     showOverlay('ov-match', false);
     voice.reset();
   });
+  socket.on('connect_error', () => showConnBanner(true));
+
+  // 手机切后台/锁屏/切微信返回前台时，主动检查连接并拉取最新状态，防止黑屏或假死
+  function recoverOnForeground() {
+    if (document.visibilityState === 'hidden') return;
+    if (!socket.connected) {
+      showConnBanner(true);
+      socket.connect();
+    } else {
+      socket.emit('sync', {}, (r) => {
+        if (r && !r.inRoom && S.room) doHello();
+      });
+    }
+    // 兜底确保始终有可见画面（绝不会只剩纯背景）
+    if (!$$('.screen.active').length) render();
+  }
+  document.addEventListener('visibilitychange', recoverOnForeground);
+  window.addEventListener('pageshow', recoverOnForeground);
+  window.addEventListener('online', recoverOnForeground);
   socket.on('matchStatus', (d) => {
     if (!d || !d.searching) {
       showOverlay('ov-match', false);
@@ -206,34 +270,38 @@
 
   // =========================================================== 页面路由
   function setScreen(name) {
-    if (S.screen === name) return;
     S.screen = name;
     $$('.screen').forEach((s) => s.classList.toggle('active', s.id === 'screen-' + name));
   }
 
   function render() {
-    if (!S.room) {
-      S.askedVoiceRoom = null;
-      setScreen('home');
-      renderHome();
-      ['ov-roulette', 'ov-reveal', 'ov-result', 'ov-voice-ask', 'ov-confirm'].forEach((id) => showOverlay(id, false));
-      return;
+    try {
+      if (!S.room) {
+        S.askedVoiceRoom = null;
+        setScreen('home');
+        renderHome();
+        ['ov-roulette', 'ov-reveal', 'ov-result', 'ov-voice-ask', 'ov-confirm'].forEach((id) => showOverlay(id, false));
+        return;
+      }
+      const g = S.game;
+      if (S.room.inGame && g && g.me >= 0) {
+        setScreen('game');
+        renderGame();
+      } else {
+        setScreen('room');
+        renderRoom();
+        ['ov-roulette', 'ov-reveal', 'ov-result'].forEach((id) => showOverlay(id, false));
+        S.seatsKey = '';
+      }
+      if (S.askedVoiceRoom !== S.room.code) {
+        S.askedVoiceRoom = S.room.code;
+        if (!voice.active) showOverlay('ov-voice-ask', true);
+      }
+      updateVoiceButtons();
+    } catch (err) {
+      console.error('render error:', err);
+      if (!$$('.screen.active').length) setScreen(S.room ? (S.game ? 'game' : 'room') : 'home');
     }
-    const g = S.game;
-    if (S.room.inGame && g && g.me >= 0) {
-      setScreen('game');
-      renderGame();
-    } else {
-      setScreen('room');
-      renderRoom();
-      ['ov-roulette', 'ov-reveal', 'ov-result'].forEach((id) => showOverlay(id, false));
-      S.seatsKey = '';
-    }
-    if (S.askedVoiceRoom !== S.room.code) {
-      S.askedVoiceRoom = S.room.code;
-      if (!voice.active) showOverlay('ov-voice-ask', true);
-    }
-    updateVoiceButtons();
   }
 
   // =========================================================== 首页
@@ -248,7 +316,7 @@
         const b = e.target.closest('button');
         if (!b) return;
         S.avatar = b.dataset.a;
-        localStorage.setItem('hupai_avatar', S.avatar);
+        store.set('hupai_avatar', S.avatar);
         Sound.play('select');
         renderHome();
       });
@@ -261,7 +329,7 @@
     const n = $('#in-name').value.trim().slice(0, 12);
     if (!n) { toast('先给自己起个名字吧', 'err'); $('#in-name').focus(); return false; }
     S.name = n;
-    localStorage.setItem('hupai_name', n);
+    store.set('hupai_name', n);
     return true;
   }
   $('#btn-quick').onclick = async () => {
@@ -540,6 +608,7 @@
     for (const el of $$('.seat', wrap)) {
       const pi = Number(el.dataset.pi);
       const p = g.players[pi];
+      if (!p) continue;
       const m = memberOf(p.id);
       $('.avatar', el).textContent = p.avatar;
       $('.nm', el).textContent = p.name;
@@ -761,48 +830,80 @@
     if (bar.dataset.html === html) return;
     bar.dataset.html = html;
     bar.innerHTML = html;
-    $$('.rank-picker button', bar).forEach((b) => (b.onclick = () => {
-      S.claim = Number(b.dataset.rank);
+  }
+
+  // 事件委托绑定在 #action-bar 上，避免状态刷新重建按钮时吞掉移动端点击！
+  $('#action-bar').addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn || btn.disabled) return;
+    const g = S.game;
+    if (!g) return;
+    if (btn.dataset.rank) {
+      S.claim = Number(btn.dataset.rank);
       S.claimManual = true;
       Sound.play('select');
       renderActionBar();
-    }));
-    const on = (id, fn) => { const b = $('#' + id, bar); if (b) b.onclick = fn; };
-    on('btn-play', doPlay);
-    on('btn-pass', () => emit('pass'));
-    on('btn-ch', doChallenge);
-    on('btn-no', doDecline);
-    on('btn-selr', () => {
+      return;
+    }
+    if (btn.id === 'btn-play') doPlay();
+    else if (btn.id === 'btn-pass') doPass();
+    else if (btn.id === 'btn-ch') doChallenge(btn);
+    else if (btn.id === 'btn-no') doDecline(btn);
+    else if (btn.id === 'btn-selr') {
       S.selected.clear();
       g.hand.filter((c) => c.r === g.currentRank).forEach((c) => S.selected.add(c.id));
       Sound.play('select');
       onSelectionChange();
-    });
-  }
+    }
+  });
 
   async function doPlay() {
     const g = S.game;
-    if (!g || g.phase !== 'turn' || g.turn !== g.me) return;
+    if (!g || g.phase !== 'turn' || g.turn !== g.me || S.busyAct) return;
     if (!S.selected.size) return toast('先选择要出的牌', 'err');
     const claim = g.currentRank != null ? g.currentRank : S.claim;
     if (!claim) return toast('请选择要声称的点数（A~K）', 'err');
-    const r = await emit('play', { cards: [...S.selected], claim });
-    if (r.ok) { S.selected.clear(); S.claim = null; S.claimManual = false; }
+    S.busyAct = true;
+    try {
+      const r = await emit('play', { cards: [...S.selected], claim });
+      if (r.ok) { S.selected.clear(); S.claim = null; S.claimManual = false; }
+    } finally {
+      S.busyAct = false;
+    }
   }
-  function doChallenge() {
+  async function doChallenge(btn) {
     const g = S.game;
-    if (!g || g.phase !== 'challenge' || !g.lastPlay || g.lastPlay.pi === g.me) return;
-    emit('challenge');
+    if (!g || g.phase !== 'challenge' || !g.lastPlay || g.lastPlay.pi === g.me || S.busyAct) return;
+    S.busyAct = true;
+    if (btn) { btn.disabled = true; btn.textContent = '🔍 翻牌中…'; }
+    try {
+      const r = await emit('challenge', {});
+      if (!r.ok && btn && btn.isConnected) { btn.disabled = false; btn.textContent = '🔍 翻牌！'; }
+    } finally {
+      S.busyAct = false;
+    }
   }
-  function doDecline() {
+  async function doDecline(btn) {
     const g = S.game;
-    if (!g || g.phase !== 'challenge' || !g.lastPlay || g.lastPlay.pi === g.me) return;
-    emit('decline');
+    if (!g || g.phase !== 'challenge' || !g.lastPlay || g.lastPlay.pi === g.me || S.busyAct) return;
+    S.busyAct = true;
+    if (btn) btn.disabled = true;
+    try {
+      const r = await emit('decline', {});
+      if (!r.ok && btn && btn.isConnected) btn.disabled = false;
+    } finally {
+      S.busyAct = false;
+    }
   }
-  function doPass() {
+  async function doPass() {
     const g = S.game;
-    if (!g || !g.canPass) return;
-    emit('pass');
+    if (!g || !g.canPass || S.busyAct) return;
+    S.busyAct = true;
+    try {
+      await emit('pass', {});
+    } finally {
+      S.busyAct = false;
+    }
   }
 
   document.addEventListener('keydown', (e) => {
@@ -1050,6 +1151,8 @@
     if (mine && sec <= 3 && sec > 0 && sec !== S.lastTick) { S.lastTick = sec; Sound.play('tick'); }
     if (sec > 3) S.lastTick = -1;
   }
+  // 首屏立即渲染，绝不因网络慢而卡在空白背景
+  render();
   requestAnimationFrame(loop);
   setInterval(() => { if (S.screen === 'game' && S.game) { renderSeats(); renderPile(); } }, 1000);
 })();
