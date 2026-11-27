@@ -14,6 +14,7 @@ const { Server } = require('socket.io');
 const { ROOT, loadConfig, lanIPs, loadOrCreateCert } = require('./config');
 const { TTSService } = require('./tts/service');
 const { RoomManager, clean } = require('./room/manager');
+const { Matchmaker } = require('./match/queue');
 const { voiceProfileForAvatar } = require('./ai');
 
 const config = loadConfig();
@@ -49,6 +50,7 @@ try {
 }
 
 const roomManager = new RoomManager({ io, tts });
+const matchmaker = new Matchmaker({ io, roomManager });
 
 let publicUrl = null;
 function getClientConfig() {
@@ -88,10 +90,12 @@ io.on('connection', (socket) => {
     ack(cb, fn(room.game, pi, data || {}, m) || { ok: true });
   };
 
-  // ---- 房间与资料
+  // ---- 房间与快速匹配
   socket.on('hello', (d, cb) => ack(cb, roomManager.hello(socket, d)));
-  socket.on('createRoom', (d, cb) => ack(cb, roomManager.createRoom(socket, d)));
-  socket.on('joinRoom', (d, cb) => ack(cb, roomManager.joinRoom(socket, d)));
+  socket.on('quickMatch', (d, cb) => ack(cb, matchmaker.enqueue(socket, d)));
+  socket.on('cancelMatch', (_, cb) => ack(cb, matchmaker.cancel(socket)));
+  socket.on('createRoom', (d, cb) => { matchmaker.cancel(socket); ack(cb, roomManager.createRoom(socket, d)); });
+  socket.on('joinRoom', (d, cb) => { matchmaker.cancel(socket); ack(cb, roomManager.joinRoom(socket, d)); });
   socket.on('leaveRoom', (_, cb) => ack(cb, roomManager.leaveRoom(socket, true)));
   socket.on('updateProfile', (data) => {
     const { room, m, info } = roomManager.memberBySocket(socket);
@@ -172,7 +176,10 @@ io.on('connection', (socket) => {
     socket.to('room:' + room.code).emit('speaking', { pid: m.pid, on: !!(data && data.on) });
   });
 
-  socket.on('disconnect', () => roomManager.disconnect(socket));
+  socket.on('disconnect', () => {
+    matchmaker.onDisconnect(socket);
+    roomManager.disconnect(socket);
+  });
 });
 
 // ---------------------------------------------------------------- 启动
@@ -191,4 +198,4 @@ httpServer.listen(config.port, () => {
   }
 });
 
-module.exports = { app, io, roomManager, rooms: roomManager.rooms, setPublicUrl, config, tts };
+module.exports = { app, io, roomManager, matchmaker, rooms: roomManager.rooms, setPublicUrl, config, tts };

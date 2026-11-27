@@ -198,6 +198,67 @@ class RoomManager {
     return { ok: true, code };
   }
 
+  /**
+   * 由匹配队列直接创建满员房间（默认开启 hideAi 隐身模式，方便无缝直接开局）
+   * @param {{ humans: Array<{socket, token, name, avatar}>, bots: Array<object> }} opts
+   */
+  createMatchedRoom({ humans, bots }) {
+    const code = this.genCode();
+    const members = [];
+    let hostPid = null;
+
+    for (const h of humans) {
+      const pid = genId();
+      if (!hostPid) hostPid = pid;
+      const info = this.sockets.get(h.socket.id);
+      if (info) info.room = code;
+      h.socket.join('room:' + code);
+      members.push({
+        pid,
+        token: h.token,
+        name: h.name,
+        avatar: h.avatar,
+        isBot: false,
+        tier: null,
+        persona: null,
+        voiceProfile: voiceProfileForAvatar(h.avatar),
+        socketId: h.socket.id,
+        connected: true,
+        inVoice: false,
+        muted: false,
+      });
+    }
+
+    for (const bot of bots) {
+      members.push({
+        pid: 'bot_' + genId(),
+        token: 'bot_' + genId(),
+        name: bot.name,
+        avatar: bot.avatar,
+        isBot: true,
+        tier: bot.tier,
+        persona: bot.persona,
+        voiceProfile: bot.voiceProfile,
+        connected: true,
+        socketId: null,
+        inVoice: false,
+        muted: false,
+      });
+    }
+
+    const room = {
+      code,
+      hostPid,
+      settings: { ...DEFAULT_SETTINGS, hideAi: true },
+      game: null,
+      createdAt: Date.now(),
+      isQuickMatch: true,
+      members,
+    };
+    this.rooms.set(code, room);
+    return room;
+  }
+
   joinRoom(socket, data) {
     const info = this.sockets.get(socket.id);
     if (!info || !info.token) return { error: '未登录' };
