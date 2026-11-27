@@ -2,6 +2,8 @@ node_modules/
 certs/
 bin/
 cache/
+config.json
+guize.md
 *.log
 .DS_Store
 Thumbs.db

@@ -1,8 +1,22 @@
 {
   "name": "hupai",
   "version": "1.0.0",
-  "description": "唬牌 - 多人在线吹牛纸牌游戏（支持语音）",
+  "description": "唬牌 (HuPai) - 支持 3~5 人在线联机、WebRTC 语音房、微软神经真人语音与三档拟人 AI 的吹牛纸牌网页游戏",
   "main": "server/server.js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zhaozuheng0726/hupai.git"
+  },
+  "keywords": [
+    "card-game",
+    "bluff",
+    "cheat",
+    "multiplayer",
+    "webrtc",
+    "socket.io",
+    "edge-tts",
+    "nodejs"
+  ],
   "scripts": {
     "start": "node server/server.js",
     "start:public": "node server/public-tunnel.js",
