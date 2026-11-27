@@ -252,6 +252,8 @@ input { font-family: inherit; user-select: text; }
 .tag { font-size: 11px; padding: 2px 6px; border-radius: 6px; background: rgba(255,255,255,.12); color: var(--text); font-weight: 700; }
 .tag.host { background: var(--gold); color: #3a2405; }
 .tag.bot { background: #6a4cff; }
+.tag.tier-btn { border: 0; cursor: pointer; transition: transform .12s, filter .15s; }
+.tag.tier-btn:hover { filter: brightness(1.18); transform: scale(1.06); }
 .tag.off { background: #555; }
 .tag.voice { background: var(--green); }
 .r-seat .kick { position: absolute; top: 6px; right: 8px; background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 14px; }
