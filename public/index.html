@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d1326" />
+  <title>唬牌 · 敢唬就敢赢</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='14' y='6' width='72' height='88' rx='10' fill='%23f2c35b'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='%23151e3d' font-family='KaiTi,serif'>唬</text></svg>" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="bg-deco" aria-hidden="true"></div>
+
+  <!-- ============ 首页 ============ -->
+  <section id="screen-home" class="screen">
+    <div class="home-wrap">
+      <div class="logo">
+        <div class="logo-cards">
+          <div class="card back lc1"></div>
+          <div class="card back lc2"></div>
+          <div class="card back lc3"></div>
+        </div>
+        <h1 class="logo-title"><span>唬</span><span>牌</span></h1>
+        <p class="logo-sub">真真假假 · 敢唬就敢赢</p>
+      </div>
+
+      <div class="panel home-panel">
+        <label class="field-label">你的昵称</label>
+        <input id="in-name" class="input" maxlength="12" placeholder="起个响亮的名字" />
+        <label class="field-label">选个头像</label>
+        <div id="avatar-grid" class="avatar-grid"></div>
+        <button id="btn-create" class="btn btn-gold btn-lg">🎲 创建房间</button>
+        <div class="join-row">
+          <input id="in-code" class="input" maxlength="4" inputmode="numeric" placeholder="4 位房间号" />
+          <button id="btn-join" class="btn btn-blue">加入房间</button>
+        </div>
+        <button id="btn-rules-home" class="btn btn-ghost">📖 游戏规则</button>
+      </div>
+      <p class="home-foot">3~5 人 · 两副牌 · 大小王是赖子 · 支持语音开黑</p>
+    </div>
+  </section>
+
+  <!-- ============ 房间 ============ -->
+  <section id="screen-room" class="screen">
+    <div class="room-wrap">
+      <header class="room-head">
+        <button id="btn-leave-room" class="btn btn-ghost btn-sm">← 离开</button>
+        <div class="room-code-box">
+          <div class="room-code-label">房间号</div>
+          <div id="room-code" class="room-code">----</div>
+        </div>
+        <button id="btn-invite" class="btn btn-ghost btn-sm">🔗 邀请</button>
+      </header>
+
+      <div id="room-seats" class="room-seats"></div>
+
+      <div class="room-cols">
+        <div class="panel room-settings">
+          <h3>⚙️ 房间设置 <small id="settings-hint"></small></h3>
+          <div class="set-row">
+            <span>翻牌思考时间</span>
+            <div class="seg" data-key="challengeSec">
+              <button data-v="5">5秒</button><button data-v="8">8秒</button><button data-v="12">12秒</button><button data-v="20">20秒</button>
+            </div>
+          </div>
+          <div class="set-row">
+            <span>出牌时限</span>
+            <div class="seg" data-key="turnSec">
+              <button data-v="15">15秒</button><button data-v="30">30秒</button><button data-v="60">60秒</button><button data-v="120">2分</button>
+            </div>
+          </div>
+          <div class="set-row">
+            <span>允许“不出”<small>（全员不出则牌堆作废）</small></span>
+            <div class="seg" data-key="allowPass">
+              <button data-v="true">允许</button><button data-v="false">不允许</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel room-voice">
+          <h3>🎙️ 语音房</h3>
+          <p class="muted small" id="voice-hint">开启语音由自己喊牌；未开启语音将自动播报（跟牌随机播报 A~K）。</p>
+          <div class="voice-btns">
+            <button class="btn btn-green js-voice-toggle">🎤 开启语音</button>
+            <button class="btn btn-ghost js-voice-mute hidden">🔇 静音</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="room-actions">
+        <button id="btn-start" class="btn btn-gold btn-xl">开 始 游 戏</button>
+        <div id="room-wait" class="muted">等待房主开始游戏…</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 游戏 ============ -->
+  <section id="screen-game" class="screen">
+    <div class="topbar">
+      <div class="tb-left">
+        <span class="tb-logo">唬牌</span>
+        <span class="tb-chip" id="tb-room">房间 ----</span>
+        <span class="tb-chip" id="tb-round">第 1 轮</span>
+      </div>
+      <div class="tb-right">
+        <button class="tb-btn js-voice-toggle" title="开启/关闭语音（关闭自动切入播报）">🎤<span class="lbl">开语音</span></button>
+        <button class="tb-btn js-voice-mute hidden" title="静音">🔇<span class="lbl">静音</span></button>
+        <button class="tb-btn" id="btn-bgm" title="背景音乐">🎵<span class="lbl">音乐</span></button>
+        <button class="tb-btn" id="btn-sound" title="牌桌音效">🔊<span class="lbl">音效</span></button>
+        <button class="tb-btn" id="btn-auto" title="托管">🤖<span class="lbl">托管</span></button>
+        <button class="tb-btn" id="btn-log" title="记录">📜<span class="lbl">记录</span></button>
+        <button class="tb-btn" id="btn-rules" title="规则">❓<span class="lbl">规则</span></button>
+        <button class="tb-btn" id="btn-quit" title="退出">🚪</button>
+      </div>
+    </div>
+
+    <div class="game-main">
+      <div id="table" class="table">
+        <div class="stage">
+          <div class="felt"><div class="felt-inner"><div class="felt-logo">唬</div></div></div>
+          <div id="seats"></div>
+          <div id="center" class="center">
+            <div id="claim-plate" class="claim-plate"></div>
+            <div id="pile" class="pile"></div>
+            <div id="pile-info" class="pile-info"></div>
+            <div id="ticker" class="ticker"></div>
+          </div>
+        </div>
+        <div id="fx" class="fx"></div>
+        <div class="bottom">
+          <div id="action-bar" class="action-bar"></div>
+          <div id="hand" class="hand"></div>
+          <div class="foot-row">
+            <div id="me-seat" class="me-seat"></div>
+            <div class="emote-bar" id="emote-bar"></div>
+          </div>
+        </div>
+      </div>
+      <aside id="log-panel" class="log-panel">
+        <div class="log-head">📜 对局记录 <button class="x" id="btn-log-close">✕</button></div>
+        <div id="log-list" class="log-list"></div>
+        <form id="chat-form" class="chat-form">
+          <input id="chat-input" class="input" maxlength="60" placeholder="说点什么…" autocomplete="off" />
+          <button class="btn btn-blue btn-sm">发送</button>
+        </form>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============ 浮层 ============ -->
+  <div id="ov-roulette" class="overlay hidden">
+    <div class="roulette-box">
+      <div class="roulette-title">🎯 谁先出牌？</div>
+      <div class="wheel-wrap">
+        <div class="wheel-pointer"></div>
+        <canvas id="wheel" width="560" height="560"></canvas>
+        <div class="wheel-hub">唬</div>
+      </div>
+      <div id="roulette-result" class="roulette-result"></div>
+    </div>
+  </div>
+
+  <div id="ov-reveal" class="overlay overlay-soft hidden">
+    <div class="reveal-box">
+      <div id="reveal-title" class="reveal-title"></div>
+      <div id="reveal-claim" class="reveal-claim"></div>
+      <div id="reveal-cards" class="reveal-cards"></div>
+      <div id="reveal-stamp" class="stamp"></div>
+      <div id="reveal-sub" class="reveal-sub"></div>
+    </div>
+  </div>
+
+  <div id="ov-result" class="overlay hidden">
+    <canvas id="confetti"></canvas>
+    <div class="result-box panel">
+      <div id="result-head" class="result-head"></div>
+      <div id="result-awards" class="result-awards"></div>
+      <div class="result-table-wrap"><table id="result-table" class="result-table"></table></div>
+      <div id="result-actions" class="result-actions"></div>
+    </div>
+  </div>
+
+  <div id="ov-rules" class="overlay hidden">
+    <div class="panel rules-box">
+      <button class="x" data-close="ov-rules">✕</button>
+      <h2>📖 唬牌 · 1 分钟上手指南</h2>
+      <div class="rules-tldr">
+        🏆 <b>目标：</b>第一个出完手牌的人获胜！出牌全部扣着出，<b>可真可假</b>，猜对方在唬就点<b>翻牌</b>！
+      </div>
+
+      <h3>🃏 一、基本流程（3~5 人 · 两副牌 108 张）</h3>
+      <div class="rule-steps">
+        <div class="rule-step">
+          <span class="step-no">1</span>
+          <div><b>开局发牌与转轮盘：</b>两副牌（含 4 张大小王）随机发完，轮盘随机选出第一位出牌人。</div>
+        </div>
+        <div class="rule-step">
+          <span class="step-no">2</span>
+          <div><b>先手定“本轮打几”：</b>先手选牌扣出，并在 <b>A~K</b> 中选定本轮点数（例如选 <b>4</b>，牌桌中央显示「本轮打 4」）。可以出真 4，也可以混入杂牌唬人。</div>
+        </div>
+        <div class="rule-step">
+          <span class="step-no">3</span>
+          <div><b>跟牌或选择“不出”：</b>没人翻牌就轮到下家，可以选择扣牌跟出，也可以点<b>不出</b>。如果其他所有人都选不出，桌上牌堆作废，由最后出牌人重新定新牌。</div>
+        </div>
+        <div class="rule-step">
+          <span class="step-no">4</span>
+          <div><b>翻牌定输赢：</b>每次有人出牌，其余人都能在倒计时内点<b>翻牌</b>：
+            <ul class="rule-sub">
+              <li><span class="c-good">✅ 全是真的</span>（全是本轮点数或大小王）→ <b>翻牌人</b>收走桌上所有牌，被翻牌人继续出新牌。</li>
+              <li><span class="c-bad">❌ 混了别的牌</span>（唬牌被抓！）→ <b>被翻牌人</b>收走桌上所有牌，翻牌人出新牌。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <h3>🎙️ 二、语音房 & 随机播报规则</h3>
+      <ul class="rule-list">
+        <li><b>开启语音：</b>进房可申请开麦。开麦玩家跟牌时只需选牌出牌，自己在语音里口头喊“几个几”（想怎么演都可以）。</li>
+        <li><b>未开麦 / 自动播报：</b>不开麦（或游戏中关闭语音）会自动进入播报模式。跟牌时系统会保持<b>出牌张数不变</b>，在 <b>A~K 中随机播报点数</b>——例如本轮打 <b>4</b>，你出了 4 张牌，系统可能喊“4个4”，也可能喊“4个8”！AI 机器人同样如此。</li>
+        <li><b>判定标准不变：</b>无论语音喊了什么、系统随机报了什么，<b>翻牌真假永远严格按本轮先手定下的点数（4）来判定！</b></li>
+      </ul>
+
+      <h3>👑 三、赖子与进阶技巧</h3>
+      <ul class="rule-list">
+        <li><b>大小王是万能赖子：</b>可当任意点数使用，出牌混王被翻也算真牌。</li>
+        <li><b>算牌抓唬王：</b>两副牌每个点数只有 8 张 + 4 张王 = 最多 <b>12 张</b>真牌，一轮累计超过 12 张肯定有人在唬！</li>
+      </ul>
+
+      <h3>🎮 四、顺手操作</h3>
+      <ul class="rule-list">
+        <li><b>选牌：</b>单击选牌 · <b>按住左右滑动</b>连续多选（往回滑自动取消） · <b>双击某张牌</b>仅选中该点数全部牌 · <b>双击牌桌背景</b>一键取消所有已选牌。</li>
+        <li><b>快捷键：</b><kbd>空格</kbd> 出牌 · <kbd>P</kbd> 不出 · <kbd>F</kbd> 翻牌 · <kbd>N</kbd> 不翻 · <kbd>Esc</kbd> 清空已选。</li>
+        <li><b>氛围互动：</b>快捷语和文字聊天均带中文语音播报；人数不够 3 人时，房主可点空位添加 AI 机器人补位。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div id="ov-voice-ask" class="overlay hidden">
+    <div class="panel voice-ask-box">
+      <div class="va-icon">🎙️</div>
+      <h2>是否开启语音？</h2>
+      <p class="muted">本房间为语音房，推荐开启麦克风和牌友边聊边喊牌。<br>如果不开启语音（或稍后关闭语音），将自动切换为<b>自动播报模式</b>（跟牌时随机播报 A~K）。</p>
+      <div class="va-btns">
+        <button id="btn-va-yes" class="btn btn-green btn-lg">🎤 开启语音</button>
+        <button id="btn-va-no" class="btn btn-ghost btn-lg">🗣️ 不开语音（自动播报）</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="ov-confirm" class="overlay hidden">
+    <div class="panel confirm-box">
+      <div id="cf-icon" class="cf-icon">🚪</div>
+      <h2 id="cf-title">确认退出房间？</h2>
+      <p id="cf-msg" class="muted"></p>
+      <div class="cf-btns">
+        <button id="cf-cancel" class="btn btn-ghost btn-lg">再玩一会</button>
+        <button id="cf-ok" class="btn btn-red btn-lg">确认退出</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="ov-https" class="overlay hidden">
+    <div class="panel rules-box">
+      <button class="x" data-close="ov-https">✕</button>
+      <h2>🎙️ 语音需要安全连接</h2>
+      <p>浏览器只允许在 <b>HTTPS</b> 或 <b>localhost</b> 下使用麦克风。</p>
+      <p>请切换到下面的 HTTPS 地址（首次打开会提示“不安全”，点击<b>高级 → 继续访问</b>即可）：</p>
+      <p><a id="https-link" class="https-link" href="#"></a></p>
+    </div>
+  </div>
+
+  <div id="toasts"></div>
+  <div id="audio-sink" aria-hidden="true" style="position:fixed;width:0;height:0;overflow:hidden;pointer-events:none"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/cards.js"></script>
+  <script src="js/voice.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
