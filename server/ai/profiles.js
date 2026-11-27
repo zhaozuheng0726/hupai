@@ -8,12 +8,12 @@ const TIERS = {
     id: 'rookie',
     label: '不太会唬人',
     shortLabel: '萌新',
-    bluffLead: 0.10,       // 先手夹带唬牌概率
-    bluffFollow: 0.14,     // 跟牌主动唬牌概率
-    passBias: 0.68,        // 没真牌时选“不出”的倾向
-    jokerKeep: 0.25,       // 保留大小王到残局的意识
-    mathAccuracy: 0.55,    // 算牌/发现超上限的敏锐度
-    suspicion: 0.72,       // 基础怀疑系数
+    bluffLead: 0.08,       // 先手夹带唬牌概率
+    bluffFollow: 0.10,     // 跟牌主动唬牌概率
+    passBias: 0.86,        // 没真牌时极倾向选“不出”，不太敢硬唬
+    jokerKeep: 0.20,       // 保留大小王到残局的意识
+    mathAccuracy: 0.50,    // 算牌/发现超上限的敏锐度
+    suspicion: 0.78,       // 基础怀疑系数
     tellRate: 0.55,        // 唬牌时流露犹豫/心虚的概率
     chattiness: 0.35,      // 闲聊/吐槽频率
   },
@@ -21,12 +21,12 @@ const TIERS = {
     id: 'regular',
     label: '稍微会唬人',
     shortLabel: '熟手',
-    bluffLead: 0.28,
-    bluffFollow: 0.34,
-    passBias: 0.42,
+    bluffLead: 0.24,
+    bluffFollow: 0.30,
+    passBias: 0.58,
     jokerKeep: 0.65,
-    mathAccuracy: 0.84,
-    suspicion: 0.98,
+    mathAccuracy: 0.82,
+    suspicion: 0.92,
     tellRate: 0.18,
     chattiness: 0.48,
   },
@@ -34,12 +34,12 @@ const TIERS = {
     id: 'shark',
     label: '比较会唬人',
     shortLabel: '影帝',
-    bluffLead: 0.46,
-    bluffFollow: 0.52,
+    bluffLead: 0.52,
+    bluffFollow: 0.56,
     passBias: 0.26,
-    jokerKeep: 0.92,
+    jokerKeep: 0.94,
     mathAccuracy: 0.98,
-    suspicion: 1.12,
+    suspicion: 0.96,       // 精准抓包而非盲目乱翻
     tellRate: 0.0,         // 老油条不露馅，甚至反向演戏
     chattiness: 0.55,
   },

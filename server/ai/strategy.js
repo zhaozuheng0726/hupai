@@ -102,7 +102,7 @@ function decidePlay(game, pi, memory, isTimeout = false) {
 
     const entries = [...byRank.entries()];
     // 影帝档：如果手牌较多，优先留一组强牌在残局，先打中等张数配合清孤张；或者有爱乱翻的对手时出最大组真牌钓鱼！
-    const baitOpp = tier.id === 'shark' && memory && memory.hasTriggerHappyOpponent(pi);
+    const baitOpp = tier.id === 'shark' && memory && memory.hasTriggerHappyOpponent(pi) && Math.random() < 0.35;
     let bestRank = entries[0][0];
     let bestScore = -999;
 
