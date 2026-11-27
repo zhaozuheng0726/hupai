@@ -636,6 +636,32 @@ input { font-family: inherit; user-select: text; }
 .left-hand .card.joker .jk-char { font-size: 14px; top: 55%; }
 .result-actions { display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
 
+/* 快速匹配浮层 */
+.match-box { width: min(440px, 92vw); padding: 26px 24px; text-align: center; animation: popIn .3s cubic-bezier(.2,1.4,.4,1); }
+.match-radar {
+  width: 68px; height: 68px; margin: 0 auto 12px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 32px; background: radial-gradient(circle, rgba(242,195,91,.3), rgba(242,195,91,.06));
+  border: 2px solid var(--gold); box-shadow: 0 0 0 0 rgba(242,195,91,.5);
+  animation: radarPulse 1.6s infinite;
+}
+@keyframes radarPulse {
+  0% { box-shadow: 0 0 0 0 rgba(242,195,91,.5); }
+  70% { box-shadow: 0 0 0 18px rgba(242,195,91,0); }
+  100% { box-shadow: 0 0 0 0 rgba(242,195,91,0); }
+}
+.match-box h2 { margin: 0 0 6px; color: var(--gold); font-size: 22px; }
+.match-box p { margin: 0 0 16px; font-size: 14px; }
+.match-slots { display: flex; justify-content: center; gap: 10px; margin: 0 0 20px; flex-wrap: wrap; }
+.m-slot {
+  width: 78px; padding: 10px 6px; border-radius: 12px;
+  background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.m-slot.ready { border-color: var(--gold); background: rgba(242,195,91,.12); animation: popIn .28s cubic-bezier(.2,1.4,.4,1); }
+.m-slot .av { font-size: 30px; line-height: 1; }
+.m-slot .nm { font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-slot.wait .av { opacity: .35; animation: pulse 1.2s infinite; }
+
 /* 语音申请 & 退出确认弹窗 */
 .voice-ask-box, .confirm-box { width: min(410px, 92vw); padding: 26px 24px; text-align: center; animation: popIn .3s cubic-bezier(.2,1.4,.4,1); }
 .voice-ask-box .va-icon, .confirm-box .cf-icon { font-size: 46px; line-height: 1; margin-bottom: 10px; }

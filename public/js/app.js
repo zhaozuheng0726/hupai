@@ -128,7 +128,28 @@
   });
   socket.on('disconnect', () => {
     toast('⚠️ 与服务器断开，正在重连…', 'err');
+    showOverlay('ov-match', false);
     voice.reset();
+  });
+  socket.on('matchStatus', (d) => {
+    if (!d || !d.searching) {
+      showOverlay('ov-match', false);
+      if (d && d.matched) Sound.play('join');
+      return;
+    }
+    showOverlay('ov-match', true);
+    $('#match-sub').textContent = `已找到牌友 ${d.found} / ${d.target}，马上开局…`;
+    const slots = [];
+    for (let i = 0; i < d.target; i++) {
+      const p = d.players && d.players[i];
+      if (p) {
+        slots.push(`<div class="m-slot ready"><div class="av">${esc(p.avatar)}</div><div class="nm">${esc(p.name)}</div></div>`);
+      } else {
+        slots.push('<div class="m-slot wait"><div class="av">👤</div><div class="nm muted">匹配中…</div></div>');
+      }
+    }
+    $('#match-slots').innerHTML = slots.join('');
+    Sound.play('pop');
   });
   socket.on('config', (c) => {
     S.config = c;
@@ -243,6 +264,15 @@
     localStorage.setItem('hupai_name', n);
     return true;
   }
+  $('#btn-quick').onclick = async () => {
+    if (!saveName()) return;
+    Sound.play('select');
+    await emit('quickMatch', { name: S.name, avatar: S.avatar });
+  };
+  $('#btn-cancel-match').onclick = async () => {
+    await emit('cancelMatch', {});
+    showOverlay('ov-match', false);
+  };
   $('#btn-create').onclick = async () => {
     if (!saveName()) return;
     await emit('createRoom', { name: S.name, avatar: S.avatar });

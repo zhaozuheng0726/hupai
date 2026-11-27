@@ -29,7 +29,8 @@
         <input id="in-name" class="input" maxlength="12" placeholder="起个响亮的名字" />
         <label class="field-label">选个头像</label>
         <div id="avatar-grid" class="avatar-grid"></div>
-        <button id="btn-create" class="btn btn-gold btn-lg">🎲 创建房间</button>
+        <button id="btn-quick" class="btn btn-gold btn-lg">⚡ 快速匹配（直接开局）</button>
+        <button id="btn-create" class="btn btn-green">🎲 创建好友房</button>
         <div class="join-row">
           <input id="in-code" class="input" maxlength="4" inputmode="numeric" placeholder="4 位房间号" />
           <button id="btn-join" class="btn btn-blue">加入房间</button>
@@ -250,6 +251,16 @@
         <button id="btn-va-yes" class="btn btn-green btn-lg">🎤 开启语音</button>
         <button id="btn-va-no" class="btn btn-ghost btn-lg">🗣️ 不开语音（自动播报）</button>
       </div>
+    </div>
+  </div>
+
+  <div id="ov-match" class="overlay hidden">
+    <div class="panel match-box">
+      <div class="match-radar">⚡</div>
+      <h2>正在快速匹配牌友…</h2>
+      <p id="match-sub" class="muted">正在为你寻找在线玩家（1 / 4）</p>
+      <div id="match-slots" class="match-slots"></div>
+      <button id="btn-cancel-match" class="btn btn-ghost">取消匹配</button>
     </div>
   </div>
 
