@@ -274,4 +274,34 @@ function decideChallenge(game, pi, memory) {
   return { challenge: Math.random() < prob, confidence: prob };
 }
 
-module.exports = { OpponentMemory, decidePlay, decideChallenge, groupHand };
+/**
+ * 按 AI 档次决定跟牌时口头播报的点数（1~13）：
+ *  - 先手定点数始终报本轮目标点数
+ *  - 跟牌时：按档次依次降低报“目标点数”的概率（萌新 88% > 熟手 72% > 影帝 55%），
+ *    但哪怕是影帝，报目标点数的概率也依然远大于其他任何点数！
+ *  - 当报其他点数时：萌新更常“嘴瓢”念出自己刚混进去的杂牌或相邻数，影帝则会选干扰点数。
+ */
+function chooseSpokenRank(player, cards, targetRank, isLead) {
+  if (isLead || !targetRank) return targetRank;
+  const tier = getTierCfg(player);
+  const targetProb = player.isBot ? tier.speakTargetProb : 0.75;
+  if (Math.random() < targetProb) return targetRank;
+
+  const others = [];
+  for (let r = 1; r <= 13; r++) if (r !== targetRank) others.push(r);
+
+  // 萌新/熟手“嘴瓢”：有概率顺口念出自己刚出的杂牌点数或相邻点数
+  if (tier.id === 'rookie' || (tier.id === 'regular' && Math.random() < 0.45)) {
+    const slipped = cards.filter((c) => c.r >= 1 && c.r <= 13 && c.r !== targetRank).map((c) => c.r);
+    if (slipped.length && Math.random() < 0.6) {
+      return slipped[Math.floor(Math.random() * slipped.length)];
+    }
+    const near = [targetRank - 1, targetRank + 1].filter((r) => r >= 1 && r <= 13);
+    if (near.length && Math.random() < 0.5) {
+      return near[Math.floor(Math.random() * near.length)];
+    }
+  }
+  return others[Math.floor(Math.random() * others.length)];
+}
+
+module.exports = { OpponentMemory, decidePlay, decideChallenge, chooseSpokenRank, groupHand };

@@ -215,7 +215,7 @@ class Game {
     // 播报规则：
     //  - 先手定本轮打几（rank），播报 rank
     //  - 跟牌时：开启语音的真人自己口头喊（spokenRank = null）；
-    //            未开语音或 AI 在 1~K 中随机播报点数，但翻牌判定严格按本轮 rank！
+    //            AI 按档次传入加权后的 spokenRank；未开麦真人 75% 报目标点数、25% 随机报其他点数
     const byVoice = !!(opts && opts.inVoice && !p.isBot && !isAuto);
     let spokenRank;
     if (isLead) {
@@ -224,8 +224,12 @@ class Game {
       spokenRank = null;
     } else if (opts && opts.spokenRank >= 1 && opts.spokenRank <= 13) {
       spokenRank = Number(opts.spokenRank);
+    } else if (Math.random() < 0.75) {
+      spokenRank = rank;
     } else {
-      spokenRank = 1 + Math.floor(Math.random() * 13);
+      const others = [];
+      for (let r = 1; r <= 13; r++) if (r !== rank) others.push(r);
+      spokenRank = others[Math.floor(Math.random() * others.length)];
     }
 
     p.hand = p.hand.filter((c) => !ids.includes(c.id));

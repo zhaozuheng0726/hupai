@@ -14,6 +14,7 @@ const TIERS = {
     jokerKeep: 0.20,       // 保留大小王到残局的意识
     mathAccuracy: 0.50,    // 算牌/发现超上限的敏锐度
     suspicion: 0.78,       // 基础怀疑系数
+    speakTargetProb: 0.88, // 跟牌时口头报本轮目标点数（如“3个4”）的概率（最高，偶尔紧张嘴瓢）
     tellRate: 0.55,        // 唬牌时流露犹豫/心虚的概率
     chattiness: 0.35,      // 闲聊/吐槽频率
   },
@@ -27,6 +28,7 @@ const TIERS = {
     jokerKeep: 0.65,
     mathAccuracy: 0.82,
     suspicion: 0.92,
+    speakTargetProb: 0.72, // 多数正常报目标点数，偶尔故意放烟雾弹
     tellRate: 0.18,
     chattiness: 0.48,
   },
@@ -40,6 +42,7 @@ const TIERS = {
     jokerKeep: 0.94,
     mathAccuracy: 0.98,
     suspicion: 0.96,       // 精准抓包而非盲目乱翻
+    speakTargetProb: 0.55, // 最爱虚晃心理战，但报目标点数概率仍远大于其他任意点数
     tellRate: 0.0,         // 老油条不露馅，甚至反向演戏
     chattiness: 0.55,
   },

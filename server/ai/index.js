@@ -8,7 +8,7 @@
  *  - 监听对局事件（翻牌结果、残局、超大牌堆），触发有节制的真人感聊天与表情反应
  */
 const { TIERS, createBotIdentity, voiceProfileForAvatar } = require('./profiles');
-const { OpponentMemory, decidePlay, decideChallenge } = require('./strategy');
+const { OpponentMemory, decidePlay, decideChallenge, chooseSpokenRank } = require('./strategy');
 const {
   buildPlayLine,
   buildPassLine,
@@ -107,17 +107,15 @@ class AIController {
       fast: this.fast,
     });
 
-    // 提前算出播报点数和台词，立刻预热神经语音 MP3，这样出牌瞬间 0ms 秒播！
+    // 提前算出按档次加权的播报点数与拟人台词，立刻预热神经语音 MP3！
     let spokenRank = null;
     let speechText = null;
     const vp = p.voiceProfile || voiceProfileForAvatar(p.avatar);
-    if (p.isBot && !this.fast) {
-      if (decision.pass) {
-        speechText = buildPassLine({ persona: p.persona });
-      } else {
-        const isLead = game.currentRank == null;
-        spokenRank = isLead ? decision.claim : 1 + Math.floor(Math.random() * 13);
-        const cards = p.hand.filter((c) => decision.cards.includes(c.id));
+    if (!decision.pass) {
+      const isLead = game.currentRank == null;
+      const cards = p.hand.filter((c) => decision.cards.includes(c.id));
+      spokenRank = chooseSpokenRank(p, cards, decision.claim, isLead);
+      if (p.isBot && !this.fast) {
         const lie = cards.some((c) => c.r !== 0 && c.r !== decision.claim);
         const tierCfg = TIERS[p.tier] || TIERS.regular;
         const tell = lie && Math.random() < tierCfg.tellRate;
@@ -131,9 +129,11 @@ class AIController {
           tell,
         });
       }
-      if (this.tts && speechText) {
-        this.tts.prewarm({ text: speechText, voice: vp.voice, rate: vp.rate, pitch: vp.pitch });
-      }
+    } else if (p.isBot && !this.fast) {
+      speechText = buildPassLine({ persona: p.persona });
+    }
+    if (this.tts && speechText) {
+      this.tts.prewarm({ text: speechText, voice: vp.voice, rate: vp.rate, pitch: vp.pitch });
     }
 
     const phaseId = game.phaseId;
